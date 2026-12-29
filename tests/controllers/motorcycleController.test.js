@@ -35,7 +35,10 @@ const motorcycleData = {
 beforeAll(async () => {
     mongoServer = await MongoMemoryServer.create();
     const uri = mongoServer.getUri();
-    await mongoose.connect(uri, { dbName: "test" });
+    // Gonilnik mongodb 7.6+ naloži modul "os" z dinamičnim import(), ki v Jestu ne deluje.
+    // Brez tega se pošlje prazen handshake in MongoDB zavrne povezavo
+    // ("Missing required sub-document 'driver' in the client metadata document").
+    await mongoose.connect(uri, { dbName: "test", runtimeAdapters: { os: require("os") } });
 });
 
 afterAll(async () => {

@@ -8,9 +8,12 @@ beforeAll(async () => {
     mongoServer = await MongoMemoryServer.create();
     const uri = mongoServer.getUri();
 
+    // Gonilnik mongodb 7.6+ naloži modul "os" z dinamičnim import(), ki v Jestu ne deluje.
+    // Brez tega se pošlje prazen handshake in MongoDB zavrne povezavo
+    // ("Missing required sub-document 'driver' in the client metadata document").
+    // (useNewUrlParser in useUnifiedTopology gonilnik 7 ne podpira več)
     await mongoose.connect(uri, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
+        runtimeAdapters: { os: require('os') },
     });
     // Ensure indexes are created
     await User.createIndexes();
