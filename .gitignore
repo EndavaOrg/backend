@@ -14,3 +14,4 @@
 coverage/
 tests/rezultati-*.json
 tests/porocilo-*.html
+.mongodb-binaries/
