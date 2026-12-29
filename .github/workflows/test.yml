@@ -13,6 +13,9 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        # SonarQube potrebuje celotno zgodovino (nova koda, avtorji vrstic)
+        fetch-depth: 0
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -35,6 +38,14 @@ jobs:
 
     # Testi tečejo eden za drugim: štirje hkratni zagoni MongoDB na 2-jedrnem strežniku so prepočasni.
     - name: Run Jest tests
-      run: npx jest --runInBand
+      # --coverage: poročilo coverage/lcov.info za SonarQube
+      run: npx jest --runInBand --coverage --coverageReporters=lcov --coverageReporters=text-summary
       env:
         MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.mongodb-binaries
+
+    # Statična analiza kode (SonarQube Cloud) ob vsakem pushu in pull requestu.
+    - name: SonarQube Cloud scan
+      if: always()
+      uses: SonarSource/sonarqube-scan-action@v8
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
