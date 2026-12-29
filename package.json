@@ -26,5 +26,10 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.14"
+    }
   }
 }
