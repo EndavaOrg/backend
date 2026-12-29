@@ -1,4 +1,4 @@
-const mockingoose = require('mockingoose');
+const { mockingoose } = require('mockingoose');
 const Car = require('../../models/Car');
 const express = require('express');
 const request = require('supertest');
@@ -113,5 +113,27 @@ describe('AI Routes', () => {
         expect(res.status).toBe(500);
         expect(res.body.message).toBe('AI search failed.');
         expect(res.body.error).toBe('Mongo failure');
+    });
+
+    it('should return no results for a prompt that is not a vehicle search', async () => {
+        fetch.mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: jest.fn().mockResolvedValue({
+                candidates: [{ content: { parts: [{ text: '{"not_vehicle_search": true}' }] } }],
+            }),
+        });
+
+        const res = await request(app).post('/ai/search').send({ prompt: 'xyzxyz' });
+
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ vehicleType: 'car', results: [] });
+    });
+
+    it('should reject a too long prompt', async () => {
+        const res = await request(app).post('/ai/search').send({ prompt: 'a'.repeat(301) });
+
+        expect(res.status).toBe(400);
+        expect(fetch).not.toHaveBeenCalled();
     });
 });

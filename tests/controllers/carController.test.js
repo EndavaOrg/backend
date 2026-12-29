@@ -1,5 +1,11 @@
 const request = require("supertest");
 const express = require("express");
+
+// Prijava je nadomeščena: uporabnik je prijavljen skrbnik (POST/PUT/DELETE zahtevajo skrbnika).
+jest.mock('../../middleware/authMiddleware', () => (req, res, next) => {
+    req.user = { uid: 'test-admin', admin: true };
+    next();
+});
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const carRoutes = require("../../routes/carRoutes");

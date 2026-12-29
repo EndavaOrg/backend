@@ -2,6 +2,11 @@ require("dotenv").config();
 
 const admin = require("firebase-admin");
 
+// Brez tega bi zagon padel z nejasno napako "Cannot read properties of undefined (reading 'replace')".
+if (!process.env.PRIVATE_KEY || !process.env.CLIENT_EMAIL || !process.env.PROJECT_ID) {
+  throw new Error("Firebase Admin: PROJECT_ID, CLIENT_EMAIL and PRIVATE_KEY must be set (.env or Render Environment).");
+}
+
 const firebaseConfig = {
   type: process.env.TYPE,
   project_id: process.env.PROJECT_ID,
@@ -16,8 +21,10 @@ const firebaseConfig = {
   universe_domain: process.env.UNIVERSE_DOMAIN,
 };
 
-admin.initializeApp({
-  credential: admin.credential.cert(firebaseConfig),
-});
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert(firebaseConfig),
+  });
+}
 
 module.exports = admin;

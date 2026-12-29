@@ -1,10 +1,17 @@
 const request = require('supertest');
 const express = require('express');
 
+// Prijava je nadomeščena: uporabnik je prijavljen skrbnik (POST/PUT/DELETE zahtevajo skrbnika).
+jest.mock('../../middleware/authMiddleware', () => (req, res, next) => {
+    req.user = { uid: 'test-admin', admin: true };
+    next();
+});
+
 // Mock carController methods
 jest.mock('../../controllers/carController', () => ({
     createCar: jest.fn((req, res) => res.status(201).json({ message: 'Car created' })),
     getAllCars: jest.fn((req, res) => res.status(200).json([{ id: '1', make: 'Toyota' }])),
+    countCars: jest.fn((req, res) => res.status(200).json({ count: 1 })),
     getCarById: jest.fn((req, res) => res.status(200).json({ id: req.params.id, make: 'Honda' })),
     updateCar: jest.fn((req, res) => res.status(200).json({ message: 'Car updated' })),
     deleteCar: jest.fn((req, res) => res.status(204).send()),

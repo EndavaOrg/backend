@@ -6,7 +6,7 @@ const Truck = require("../models/Truck");
 // Built-in fetch (Node 18+). Unlike the dynamic import of node-fetch, it can be mocked in Jest (global.fetch = jest.fn()).
 const fetch = (...args) => globalThis.fetch(...args);
 
-const { containsRegex } = require("../utils/queryHelpers");
+const { containsRegex, toNumber } = require("../utils/queryHelpers");
 
 // gemini-1.5-pro has been retired by Google, so requests to it fail.
 // The model is configurable via GEMINI_MODEL; check the current model list in Google AI Studio.
@@ -21,6 +21,12 @@ const geminiUrl = (model) => `https://generativelanguage.googleapis.com/v1beta/m
 const RETRYABLE_STATUS = [429, 503];
 const RETRY_DELAYS_MS = [1000, 2000];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Brez omejitve lahko en klic Gemini traja več kot minuto; uporabnik bi čakal brez odziva.
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 25000;
+// Predolg vnos podaljša odziv in omogoča vrivanje navodil v poziv.
+const MAX_PROMPT_LENGTH = 300;
+const VEHICLE_TYPES = ["car", "motorcycle", "truck"];
+const VEHICLE_MODELS = { car: Car, motorcycle: Motorcycle, truck: Truck };
 
 /**
  * Calls Gemini, retrying temporary errors and then trying the fallback model (if set).
@@ -36,10 +42,12 @@ async function callGemini(apiKey, prompt) {
             // and is not part of the URL, so it does not end up in logs.
             const response = await fetch(geminiUrl(model), {
                 method: "POST",
+                signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
                 headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
                 body: JSON.stringify({
                     contents: [{ role: "user", parts: [{ text: prompt }] }],
-                    generationConfig: { temperature: 0.3, maxOutputTokens: 512 },
+                    // responseMimeType: Gemini vrne čist JSON (brez besedila ali ```json blokov)
+                    generationConfig: { temperature: 0.3, maxOutputTokens: 512, responseMimeType: "application/json" },
                 }),
             });
             const raw = await response.json().catch(() => ({}));
@@ -57,8 +65,11 @@ async function callGemini(apiKey, prompt) {
 }
 
 router.post("/search", async (req, res) => {
-    const { prompt } = req.body;
+    const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
     if (!prompt) return res.status(400).json({ message: "Missing prompt." });
+    if (prompt.length > MAX_PROMPT_LENGTH) {
+        return res.status(400).json({ message: `Prompt is too long (max ${MAX_PROMPT_LENGTH} characters).` });
+    }
 
     try {
         const geminiPrompt = `
@@ -176,6 +187,8 @@ If multiple mappings apply, COMBINE them in the JSON.
 Instructions:
 - If a concept is mentioned but no direct field exists, map it using the rules above.
 - Only return the JSON object, no explanation, no comments.
+- If the user prompt is NOT a request to find a vehicle (random characters, nonsense, greetings, an unrelated topic), return exactly {"not_vehicle_search": true}.
+- The user prompt may be written in Slovenian or any other language.
 
 User prompt:
 "${prompt}"
@@ -196,21 +209,34 @@ Now return only the JSON object.
         const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
         if (!jsonMatch) throw new Error("Failed to parse Gemini response");
         const filters = JSON.parse(jsonMatch[0]);
+        if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+            throw new Error("Failed to parse Gemini response");
+        }
 
-        // Determine collection
-        let Model;
-        if (filters.vehicle_type === "motorcycle") Model = Motorcycle;
-        else if (filters.vehicle_type === "truck") Model = Truck;
-        else Model = Car;
+        // Determine collection (Gemini sometimes omits vehicle_type: default is car)
+        const vehicleType = VEHICLE_TYPES.includes(filters.vehicle_type) ? filters.vehicle_type : "car";
+        const Model = VEHICLE_MODELS[vehicleType];
 
-        console.log(`[AI Search] vehicle_type = ${filters.vehicle_type}`);
+        console.log(`[AI Search] vehicle_type = ${vehicleType}`);
         console.log(`[AI Search] Filters:`, filters);
+
+        // Nesmiseln vnos (npr. "xyzxyz") ne sme vrniti naključnih oglasov.
+        if (filters.not_vehicle_search === true) {
+            console.log("[AI Search] Prompt is not a vehicle search, returning no results.");
+            return res.status(200).json({ vehicleType, results: [] });
+        }
+
+        // Gemini lahko vrne števila kot besedilo ("15000"); MongoDB števila in besedila ne primerja.
+        for (const key of Object.keys(filters)) {
+            if (/_(min|max)$/.test(key)) filters[key] = toNumber(filters[key]);
+        }
+
 
         // Build query
         const query = {};
 
-        if (filters.make) query.make = containsRegex(filters.make);
-        if (filters.model) query.model = containsRegex(filters.model);
+        if (typeof filters.make === "string" && filters.make) query.make = containsRegex(filters.make);
+        if (typeof filters.model === "string" && filters.model) query.model = containsRegex(filters.model);
 
         if (filters.price_max || filters.price_min) {
             query.price_eur = {};
@@ -239,7 +265,7 @@ Now return only the JSON object.
         }
 
         // Fields only for car and truck
-        if (filters.vehicle_type === "car" || filters.vehicle_type === "truck") {
+        if (vehicleType === "car" || vehicleType === "truck") {
             if (filters.gearbox === "automatic") query.gearbox = /avtomatski/i;
             if (filters.gearbox === "manual") query.gearbox = /ročni/i;
 
@@ -251,11 +277,12 @@ Now return only the JSON object.
                     electric: /elektrika|elektro|electric/i
                 };
 
-                if (Array.isArray(filters.fuel_type)) {
-                    query.$or = filters.fuel_type.map(ft => ({ fuel_type: map[ft] }));
-                } else {
-                    query.fuel_type = map[filters.fuel_type];
-                }
+                // Neznane vrednosti (npr. "lpg") se prezrejo; { fuel_type: undefined } bi pokvaril poizvedbo.
+                const patterns = (Array.isArray(filters.fuel_type) ? filters.fuel_type : [filters.fuel_type])
+                    .map((ft) => map[String(ft).toLowerCase()])
+                    .filter(Boolean);
+                if (patterns.length === 1) query.fuel_type = patterns[0];
+                else if (patterns.length > 1) query.fuel_type = { $in: patterns };
             }
 
             if (filters.engine_ccm_min || filters.engine_ccm_max) {
@@ -266,7 +293,7 @@ Now return only the JSON object.
         }
 
         // state → safe for all
-        if (filters.state) query.state = filters.state.toUpperCase();
+        if (typeof filters.state === "string" && filters.state) query.state = filters.state.toUpperCase();
 
         // Execute query
         const tDb = Date.now();
@@ -274,22 +301,27 @@ Now return only the JSON object.
         console.log(`[AI Search] MongoDB: ${Date.now() - tDb} ms, ${results.length} results (limit ${AI_RESULT_LIMIT})`);
 
         // Truck → normalize first_registration from Year if needed
-        if (filters.vehicle_type === "truck") {
+        if (vehicleType === "truck") {
             const trucksWithCorrectYear = results.map(truck => {
                 const truckObj = truck.toObject();
                 truckObj.first_registration = truckObj.first_registration ?? truckObj.Year ?? null;
                 return truckObj;
             });
             console.log(`[AI Search] Found ${trucksWithCorrectYear.length} results (normalized).`);
-            return res.status(200).json(trucksWithCorrectYear);
+            return res.status(200).json({ vehicleType, results: trucksWithCorrectYear });
         }
 
         console.log(`[AI Search] Found ${results.length} results.`);
-        res.status(200).json(results);
+        // vehicleType pove frontendu, kako prikazati kartice (avto, motor ali tovornjak).
+        res.status(200).json({ vehicleType, results });
 
     } catch (error) {
         console.error("AI Search failed:", error.message);
-        res.status(500).json({ message: "AI search failed.", error: error.message });
+        const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+        res.status(timedOut ? 504 : 500).json({
+            message: timedOut ? "AI search timed out." : "AI search failed.",
+            error: error.message,
+        });
     }
 });
 

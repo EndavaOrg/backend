@@ -1,6 +1,12 @@
 // tests/routes/truckRoutes.test.js
 
 const express = require('express');
+
+// Prijava je nadomeščena: uporabnik je prijavljen skrbnik (POST/PUT/DELETE zahtevajo skrbnika).
+jest.mock('../../middleware/authMiddleware', () => (req, res, next) => {
+    req.user = { uid: 'test-admin', admin: true };
+    next();
+});
 const request = require('supertest');
 
 // FULLY MOCK THE MODEL BEFORE IMPORTING ROUTES

@@ -1,6 +1,6 @@
 const request = require('supertest');
 const express = require('express');
-const mockingoose = require('mockingoose');
+const { mockingoose } = require('mockingoose');
 const admin = require('firebase-admin');
 const userRoutes = require('../../routes/userRoutes');
 const User = require('../../models/User');
@@ -18,7 +18,11 @@ app.use(express.json());
 app.use('/api/users', userRoutes);
 
 // Mock middleware to bypass auth
-jest.mock('../../middleware/authMiddleware', () => (req, res, next) => next());
+// Prijavljen je lastnik testnega uporabnika (firebaseUid fakeUid123)
+jest.mock('../../middleware/authMiddleware', () => (req, res, next) => {
+    req.user = { uid: 'fakeUid123' };
+    next();
+});
 
 describe('User Controller', () => {
     const fakeUser = {
@@ -50,14 +54,18 @@ describe('User Controller', () => {
         expect(res.body).toHaveProperty('message', 'Invalid or expired token');
     });
 
-    it('should list all users', async () => {
-        mockingoose(User).toReturn([fakeUser], 'find');
-
+    it('GET /api/users (list of all users) is not available', async () => {
         const res = await request(app).get('/api/users');
 
-        expect(res.status).toBe(200);
-        expect(res.body.length).toBeGreaterThan(0);
-        expect(res.body[0].email).toBe('test@example.com');
+        expect(res.status).toBe(404);
+    });
+
+    it('should not return another user', async () => {
+        mockingoose(User).toReturn({ ...fakeUser, firebaseUid: 'otherUid' }, 'findOne');
+
+        const res = await request(app).get(`/api/users/${fakeUser._id}`);
+
+        expect(res.status).toBe(403);
     });
 
     it('should return a user by ID', async () => {
@@ -83,7 +91,8 @@ describe('User Controller', () => {
     });
 
     it('should delete a user', async () => {
-        mockingoose(User).toReturn(fakeUser, 'findOneAndDelete');
+        mockingoose(User).toReturn(fakeUser, 'findOne');
+        mockingoose(User).toReturn({ deletedCount: 1 }, 'deleteOne');
 
         const res = await request(app).delete(`/api/users/${fakeUser._id}`);
 

@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Car = require('../models/Car');
 
 // 1 kW = 1.36 HP (metric horsepower)
@@ -68,6 +69,11 @@ const sendError = (res, status, message, error) => {
   res.status(status).json({ message, error: error?.message });
 };
 
+// Neveljaven id (npr. "123") bi sicer povzročil CastError in odgovor 500.
+const isValidId = (id) => mongoose.isValidObjectId(id);
+
+exports.buildCarFilter = buildCarFilter;
+
 exports.getAllCars = async (req, res) => {
   try {
     const cars = await applyListOptions(Car.find(buildCarFilter(req.query)), req.query);
@@ -77,7 +83,18 @@ exports.getAllCars = async (req, res) => {
   }
 };
 
+// Samo število zadetkov (za gumb »N rezultatov«), brez prenosa vseh oglasov.
+exports.countCars = async (req, res) => {
+  try {
+    const count = await Car.countDocuments(buildCarFilter(req.query));
+    res.status(200).json({ count });
+  } catch (error) {
+    sendError(res, 500, 'Failed to count cars.', error);
+  }
+};
+
 exports.getCarById = async (req, res) => {
+  if (!isValidId(req.params.id)) return sendError(res, 404, 'Car not found.');
   try {
     const car = await Car.findById(req.params.id);
     if (!car) return sendError(res, 404, 'Car not found.');
@@ -97,9 +114,10 @@ exports.createCar = async (req, res) => {
 };
 
 exports.updateCar = async (req, res) => {
+  if (!isValidId(req.params.id)) return sendError(res, 404, 'Car not found.');
   try {
     const updatedCar = await Car.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
     if (!updatedCar) return sendError(res, 404, 'Car not found.');
@@ -110,6 +128,7 @@ exports.updateCar = async (req, res) => {
 };
 
 exports.deleteCar = async (req, res) => {
+  if (!isValidId(req.params.id)) return sendError(res, 404, 'Car not found.');
   try {
     const deletedCar = await Car.findByIdAndDelete(req.params.id);
     if (!deletedCar) return sendError(res, 404, 'Car not found.');

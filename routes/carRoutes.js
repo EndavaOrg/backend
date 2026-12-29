@@ -3,6 +3,11 @@ const router = express.Router();
 const carController = require("../controllers/carController");
 const Car = require("../models/Car");
 const { exactRegex } = require("../utils/queryHelpers");
+const authenticateFirebaseToken = require("../middleware/authMiddleware");
+const requireAdmin = require("../middleware/requireAdmin");
+
+// Dodajanje, spreminjanje in brisanje oglasov je dovoljeno samo prijavljenemu skrbniku.
+const adminOnly = [authenticateFirebaseToken, requireAdmin];
 
 // Makes and models now come from our own listings instead of the external CarQuery API
 // (carqueryapi.com returned 500, so the make dropdown stayed empty). This also means the
@@ -36,10 +41,12 @@ router.get("/carquery/models", async (req, res) => {
   }
 });
 
-router.post("/", carController.createCar);
+router.post("/", adminOnly, carController.createCar);
 router.get("/", carController.getAllCars);
+// Mora biti pred "/:id", sicer bi se "count" obravnaval kot id.
+router.get("/count", carController.countCars);
 router.get("/:id", carController.getCarById);
-router.put("/:id", carController.updateCar);
-router.delete("/:id", carController.deleteCar);
+router.put("/:id", adminOnly, carController.updateCar);
+router.delete("/:id", adminOnly, carController.deleteCar);
 
 module.exports = router;
