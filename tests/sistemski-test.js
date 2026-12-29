@@ -14,6 +14,7 @@ import { check, sleep, fail } from 'k6';
 
 const BASE_URL = (__ENV.BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
 const TEST_TYPE = __ENV.TEST_TYPE || 'smoke';
+const LOAD_VUS = Number(__ENV.VUS) || 20;
 
 // Profili obremenitve: število virtualnih uporabnikov (VU) skozi čas.
 const PROFILES = {
@@ -21,9 +22,10 @@ const PROFILES = {
     { duration: '1s', target: 1 },
     { duration: '30s', target: 1 },
   ],
+  // VUS spremeni število uporabnikov (privzeto 20), npr. -e VUS=50 za metriko M8 (zmogljivost)
   load: [
-    { duration: '1m', target: 20 },  // postopno naraščanje
-    { duration: '3m', target: 20 },  // stalna obremenitev
+    { duration: '1m', target: LOAD_VUS },  // postopno naraščanje
+    { duration: '3m', target: LOAD_VUS },  // stalna obremenitev
     { duration: '30s', target: 0 },  // upadanje
   ],
   stress: [

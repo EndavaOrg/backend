@@ -1,0 +1,250 @@
+{
+    "metrics": {
+        "iteration_duration": {
+            "p(95)": 21238.664184999998,
+            "max": 24743.9842,
+            "avg": 16754.112468382365,
+            "min": 7839.558,
+            "med": 16949.09,
+            "p(90)": 20426.409910000002
+        },
+        "http_req_duration{name:znamke}": {
+            "min": 33.287,
+            "med": 700.35025,
+            "p(90)": 2142.0484500000002,
+            "p(95)": 2509.816675,
+            "max": 3314.4227,
+            "avg": 923.6871402173921,
+            "thresholds": {
+                "p(95)<500": true
+            }
+        },
+        "checks": {
+            "passes": 2204,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_receiving": {
+            "min": 0,
+            "med": 0.43245,
+            "p(90)": 3.40724,
+            "p(95)": 4.827419999999998,
+            "max": 60.0282,
+            "avg": 1.198372496371554
+        },
+        "http_req_duration{name:stetje_vseh}": {
+            "avg": 7007.541580434781,
+            "min": 1508.9344,
+            "med": 7101.6659,
+            "p(90)": 9286.368299999998,
+            "p(95)": 10151.533375,
+            "max": 12832.8111,
+            "thresholds": {
+                "p(95)<3000": true
+            }
+        },
+        "http_req_sending": {
+            "avg": 0.020602322206095786,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0.030274999999999934,
+            "max": 2.0958
+        },
+        "data_sent": {
+            "rate": 496.91889625869464,
+            "count": 138912
+        },
+        "http_req_blocked": {
+            "max": 35.0036,
+            "avg": 0.04479477503628448,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0.0013199999999987996
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 27.3874,
+            "med": 1048.81725,
+            "p(90)": 7098.4657799999995,
+            "p(95)": 8279.963049999998,
+            "max": 12832.8111,
+            "avg": 2137.838704571844
+        },
+        "http_req_tls_handshaking": {
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "max": 0,
+            "avg": 0
+        },
+        "data_received": {
+            "count": 791416471,
+            "rate": 2831071.4643102917
+        },
+        "http_req_connecting": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "max": 1.0191,
+            "avg": 0.007381204644412191,
+            "min": 0,
+            "med": 0
+        },
+        "vus_max": {
+            "value": 20,
+            "min": 20,
+            "max": 20
+        },
+        "iterations": {
+            "count": 272,
+            "rate": 0.9730040585576836
+        },
+        "http_req_duration{name:najnovejsi}": {
+            "avg": 907.6012213768124,
+            "min": 30.2862,
+            "med": 808.45875,
+            "p(90)": 2101.3551,
+            "p(95)": 2184.77235,
+            "max": 3189.1273,
+            "thresholds": {
+                "p(95)<1000": true
+            }
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1378,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_waiting": {
+            "med": 1048.6964,
+            "p(90)": 7093.247159999999,
+            "p(95)": 8276.277719999998,
+            "max": 12829.8281,
+            "avg": 2136.619729753261,
+            "min": 26.602
+        },
+        "http_req_duration{name:iskanje}": {
+            "avg": 886.1610989090907,
+            "min": 33.9165,
+            "med": 724.6521,
+            "p(90)": 1984.98452,
+            "p(95)": 2361.9381400000007,
+            "max": 3190.3556,
+            "thresholds": {
+                "p(95)<1500": true
+            }
+        },
+        "http_req_duration": {
+            "min": 27.3874,
+            "med": 1048.81725,
+            "p(90)": 7098.4657799999995,
+            "p(95)": 8279.963049999998,
+            "max": 12832.8111,
+            "avg": 2137.838704571844
+        },
+        "http_reqs": {
+            "count": 1378,
+            "rate": 4.929410267251794
+        },
+        "vus": {
+            "value": 1,
+            "min": 0,
+            "max": 20
+        }
+    },
+    "setup_data": {
+        "makes": [
+            "Abarth",
+            "Alfa Romeo",
+            "ALFA ROMEO",
+            "Aston Martin",
+            "Audi",
+            "BAIC",
+            "Bentley",
+            "BMW",
+            "Cadillac",
+            "Chevrolet",
+            "Chrysler",
+            "CITROEN",
+            "Citroën",
+            "Cupra",
+            "Dacia",
+            "Dodge",
+            "Dongfeng",
+            "DS",
+            "DS Automobiles",
+            "Ferrari"
+        ]
+    },
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "znamke: status 200": {
+                    "name": "znamke: status 200",
+                    "path": "::znamke: status 200",
+                    "id": "65392910c073a4350680fda3ab0e7e4c",
+                    "passes": 276,
+                    "fails": 0
+                },
+                "znamke: seznam ni prazen": {
+                    "id": "9075baa73d693547226254ea1a520a3b",
+                    "passes": 276,
+                    "fails": 0,
+                    "name": "znamke: seznam ni prazen",
+                    "path": "::znamke: seznam ni prazen"
+                },
+                "štetje: status 200": {
+                    "fails": 0,
+                    "name": "štetje: status 200",
+                    "path": "::štetje: status 200",
+                    "id": "935d0ceded7f49ef0226b669648bf38d",
+                    "passes": 276
+                },
+                "najnovejši: status 200": {
+                    "name": "najnovejši: status 200",
+                    "path": "::najnovejši: status 200",
+                    "id": "6d9fe5d68ee8404d038c7d6c44df3f2c",
+                    "passes": 276,
+                    "fails": 0
+                },
+                "najnovejši: največ 12 oglasov": {
+                    "name": "najnovejši: največ 12 oglasov",
+                    "path": "::najnovejši: največ 12 oglasov",
+                    "id": "8311719829fc622be1c8a85e9198cf1d",
+                    "passes": 276,
+                    "fails": 0
+                },
+                "iskanje: status 200": {
+                    "name": "iskanje: status 200",
+                    "path": "::iskanje: status 200",
+                    "id": "d69024dc09a4b8cc7f68d7f5f61c225a",
+                    "passes": 275,
+                    "fails": 0
+                },
+                "iskanje: odgovor je seznam": {
+                    "name": "iskanje: odgovor je seznam",
+                    "path": "::iskanje: odgovor je seznam",
+                    "id": "57955f5a930c2d4f29e5bd4133a2dabb",
+                    "passes": 275,
+                    "fails": 0
+                },
+                "motorji: status 200": {
+                    "name": "motorji: status 200",
+                    "path": "::motorji: status 200",
+                    "id": "c0c6388e0ad225f0429964ea323cf7ed",
+                    "passes": 274,
+                    "fails": 0
+                }
+            },
+        "name": ""
+    }
+}
